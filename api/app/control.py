@@ -82,8 +82,11 @@ async def audit(conn, s, ws: UUID, action: str, event_id: UUID | None = None, **
 
 def client_ip(request: Request) -> str:
     """Cada proxy agrega la IP que vio al final de la lista; lo anterior lo puede inventar el cliente."""
+    s = request.app.state.settings
+    if s.client_ip_header and (ip := request.headers.get(s.client_ip_header)):
+        return ip.strip()
     hops = [h.strip() for h in ",".join(request.headers.getlist("x-forwarded-for")).split(",") if h.strip()]
-    n = request.app.state.settings.trusted_proxies
+    n = s.trusted_proxies
     if n and len(hops) >= n:
         return hops[-n]
     return request.client.host if request.client else "?"

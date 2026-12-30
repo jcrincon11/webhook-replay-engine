@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     workspaces_per_ip_hour: int = 20
     # Proxies delante de la app. Con 0 se ignora X-Forwarded-For, que cualquiera puede falsificar.
     trusted_proxies: int = 0
+    # Cabecera con la IP del visitante, si la plataforma la reescribe siempre (Railway: x-real-ip).
+    client_ip_header: str = ""
     workspace_ttl_hours: int = 24
     # Permite apuntar a cualquier URL. Solo para operadores de confianza (riesgo de SSRF).
     allow_custom_targets: bool = False

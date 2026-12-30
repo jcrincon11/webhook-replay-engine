@@ -65,6 +65,7 @@ Un solo contenedor (`Dockerfile`) sirve API, worker y consola. Necesita PostgreS
 | `SELF_URL` | `http://127.0.0.1:<puerto>` |
 | `FRAME_ANCESTORS` | `'self' https://mip01.netlify.app` para abrirlo dentro del portafolio |
 | `TRUSTED_PROXIES` | número de proxies delante de la app, normalmente `1`. Con `0`, todos los visitantes comparten el límite por IP |
+| `CLIENT_IP_HEADER` | alternativa a la anterior si la plataforma reescribe una cabecera propia. En Railway, `x-real-ip` |
 | `ALLOW_CUSTOM_TARGETS` | déjalo en `false` en público (riesgo de SSRF) |
 
 Para servir la consola aparte, compílala con `VITE_API_URL` y define `CORS_ORIGINS` en la API.

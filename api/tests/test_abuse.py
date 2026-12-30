@@ -69,3 +69,14 @@ async def test_odd_amounts_are_a_permanent_error_not_a_crash(h, v):
 
 async def test_id_with_dots_is_rejected(v):
     assert (await v.send("a.1700000000")).status_code == 400
+
+
+async def test_platform_header_identifies_the_visitor(make_harness):
+    h = await make_harness(workspaces_per_ip_hour=1, client_ip_header="x-real-ip")
+
+    async def new(**headers):
+        return (await h.http.post("/api/workspaces", headers={k.replace("_", "-"): v for k, v in headers.items()})).status_code
+
+    assert await new(x_real_ip="1.1.1.1") == 201
+    assert await new(x_real_ip="2.2.2.2") == 201
+    assert await new(x_real_ip="1.1.1.1", x_forwarded_for="9.9.9.9") == 429
