@@ -1,5 +1,5 @@
-import '@fontsource-variable/schibsted-grotesk/wght.css'
-import '@fontsource/ibm-plex-mono/latin-400.css'
+import '@fontsource-variable/host-grotesk/wght.css'
+import '@fontsource/atkinson-hyperlegible-mono/latin-400.css'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import './index.css'

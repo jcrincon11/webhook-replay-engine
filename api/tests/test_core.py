@@ -1,5 +1,8 @@
 import pytest
+import uvicorn
 
+from app.config import Settings
+from app.main import loopback_client
 from app.policy import backoff_seconds, classify, parse_retry_after
 from app.security import SignatureError, mask_headers, sign, verify
 
@@ -93,3 +96,12 @@ def test_retry_after_raises_the_wait_but_never_above_the_cap():
 @pytest.mark.parametrize("raw,expected", [("7", 7.0), ("-3", None), ("nan", None), ("Wed, 21 Oct", None), (None, None)])
 def test_retry_after_parsing(raw, expected):
     assert parse_retry_after(raw) == expected
+
+
+async def test_loopback_drops_idle_connections_before_the_server_does():
+    # Si ambos esperan lo mismo, el cliente reutiliza una conexión que el servidor acaba de cerrar.
+    client = loopback_client(Settings(database_url="postgresql://x"))
+    try:
+        assert client._transport._pool._keepalive_expiry < uvicorn.Config("x").timeout_keep_alive
+    finally:
+        await client.aclose()

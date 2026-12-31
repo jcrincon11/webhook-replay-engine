@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { BASE, send, sendTraffic, type Behavior, type Source } from '../api'
-import { BEHAVIOR } from '../labels'
+import { BEHAVIOR, WIRE } from '../labels'
 
 type Run = (action: () => Promise<unknown>, done?: string) => Promise<void>
 
@@ -27,73 +27,78 @@ export function Guide({ source, run, onDlq }: { source: Source; run: Run; onDlq:
     }, `${ep.name} volvió. Los eventos retenidos se están entregando.`) },
   ]
   return (
-    <section className="panel p-4">
-      <h2 className="font-semibold">Pruébalo en tres pasos</h2>
-      <p className="mt-1 text-sm text-soft">Un sistema se cae, los pagos no se pierden y los recuperas con un clic.</p>
-      <ol className="mt-3 space-y-2">
+    <section className="gap-x-5 lg:flex lg:items-center" aria-labelledby="guia">
+      <div className="min-w-0 flex-1">
+        <h2 id="guia">Pruébalo en tres pasos</h2>
+        <p className="mt-1 text-sm text-muted">
+          {down && ep.waiting > 0 ? `Reintentando ${ep.waiting}…` : 'Un sistema se cae, los pagos no se pierden y los recuperas con un clic.'}
+        </p>
+      </div>
+      <ol className="mt-3 grid gap-2 sm:grid-cols-3 lg:mt-0">
         {steps.map((s, i) => (
           <li key={s.text}>
-            <button className={`btn w-full justify-start ${s.on ? 'btn-main' : ''}`} disabled={!s.on} onClick={s.go}>
+            <button type="button" className={`btn w-full ${s.on ? 'btn-main' : ''}`} disabled={!s.on} onClick={s.go}>
               <span className="tabular-nums">{i + 1}.</span>{s.text}
             </button>
           </li>
         ))}
       </ol>
-      {down && ep.waiting > 0 && <p className="mt-2 text-sm text-wait">Reintentando {ep.waiting}…</p>}
     </section>
   )
 }
 
 export function Traffic({ run }: { run: Run }) {
   return (
-    <section className="panel p-4">
-      <h2 className="font-semibold">Enviar tráfico</h2>
-      <div className="mt-3 flex flex-wrap gap-2">
+    <section className="panel">
+      <h2 className="!max-w-none border-b border-rule px-4 py-3">Enviar tráfico</h2>
+      <ul className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-4 lg:grid-cols-1">
         {SCENARIOS.map(([scenario, label, count]) => (
-          <button key={scenario} className="btn" onClick={() => run(() => sendTraffic({ scenario, count }), `Enviado: ${label.toLowerCase()}.`)}>{label}</button>
+          <li key={scenario} className="bg-panel">
+            <button type="button" className="row font-medium" onClick={() => run(() => sendTraffic({ scenario, count }), `Enviado: ${label.toLowerCase()}.`)}>{label}</button>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )
 }
 
-export function Destinations({ sources, run }: { sources: Source[]; run: Run }) {
+/** El tendido: una línea por destino, con su estado y sus controles encima. */
+export function Routes({ sources, run }: { sources: Source[]; run: Run }) {
   return (
-    <section className="panel p-4">
-      <h2 className="font-semibold">Destinos</h2>
-      <ul className="mt-1 divide-y divide-line">
-        {sources.map(({ name, endpoint: ep }) => {
-          const patch = (body: object, done: string) => run(() => send('PATCH', `/api/endpoints/${ep.id}`, body), done)
-          return (
-            <li key={ep.id} className="py-3 last:pb-0">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-medium">{ep.name}</h3>
-                  <p className="text-sm text-soft">Recibe de {name}</p>
-                </div>
-                <button className="btn" aria-label={`${ep.paused ? 'Reanudar' : 'Pausar'} ${ep.name}`}
-                  onClick={() => patch({ paused: !ep.paused }, ep.paused ? `${ep.name} reanudado.` : `${ep.name} en pausa: sus eventos esperan en la cola.`)}>
-                  {ep.paused ? 'Reanudar' : 'Pausar'}
-                </button>
-              </div>
-              <div className="mt-2 flex gap-2">
-                <select className="field min-w-0 flex-1" aria-label={`Comportamiento de ${ep.name}`} value={ep.behavior}
-                  onChange={(e) => patch({ behavior: e.target.value }, `${ep.name}: ${BEHAVIOR[e.target.value as Behavior].toLowerCase()}.`)}>
-                  {Object.entries(BEHAVIOR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-                <select className="field" aria-label={`Límite de envíos a ${ep.name}`} value={ep.rate_per_second}
-                  onChange={(e) => patch({ rate_per_second: Number(e.target.value) }, `${ep.name}: hasta ${e.target.value} por segundo.`)}>
-                  {[...new Set([1, 5, 10, 50, ep.rate_per_second])].sort((a, b) => a - b).map((r) => <option key={r} value={r}>{r}/s</option>)}
-                </select>
-              </div>
-              {(ep.paused || ep.waiting > 0) && (
-                <p className="mt-2 text-sm text-wait">{ep.paused ? 'En pausa. ' : ''}{ep.waiting} en espera</p>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+    <ul className="divide-y divide-rule" aria-label="Destinos">
+      {sources.map(({ id, name, event_type, endpoint: ep }) => {
+        const patch = (body: object, done: string) => run(() => send('PATCH', `/api/endpoints/${ep.id}`, body), done)
+        const note = ep.paused ? 'en pausa' : WIRE[ep.behavior]
+        const waiting = ep.waiting > 0 ? `${ep.waiting} en espera` : ''
+        return (
+          <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-[10rem_minmax(5rem,1fr)_7rem] lg:grid-cols-[10rem_minmax(5rem,1fr)_7.5rem_auto]">
+            <div className="min-w-0">
+              <p className="font-medium leading-tight">{name}</p>
+              <p className="truncate font-mono text-[13px] text-muted">{event_type}</p>
+            </div>
+            <div className="wire order-3 col-span-2 sm:order-none sm:col-span-1" data-state={ep.paused ? 'held' : note ? 'cut' : 'open'} data-busy={ep.waiting > 0 && !ep.paused}>
+              <i />
+              {(note || waiting) && <><span className="whitespace-nowrap font-mono text-[13px]">{[note, waiting].filter(Boolean).join(', ')}</span><i /></>}
+            </div>
+            <h3 className="text-right lg:text-left">{ep.name}</h3>
+            <div className="order-4 col-span-2 flex gap-2 sm:order-none sm:col-span-3 lg:col-span-1">
+              <select className="field min-w-0 flex-1 lg:w-48 lg:flex-none" aria-label={`Comportamiento de ${ep.name}`} value={ep.behavior}
+                onChange={(e) => patch({ behavior: e.target.value }, `${ep.name}: ${BEHAVIOR[e.target.value as Behavior].toLowerCase()}.`)}>
+                {Object.entries(BEHAVIOR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              <select className="field" aria-label={`Límite de envíos a ${ep.name}`} value={ep.rate_per_second}
+                onChange={(e) => patch({ rate_per_second: Number(e.target.value) }, `${ep.name}: hasta ${e.target.value} por segundo.`)}>
+                {[...new Set([1, 5, 10, 50, ep.rate_per_second])].sort((a, b) => a - b).map((r) => <option key={r} value={r}>{r}/s</option>)}
+              </select>
+              <button type="button" className="btn w-24" aria-label={`${ep.paused ? 'Reanudar' : 'Pausar'} ${ep.name}`}
+                onClick={() => patch({ paused: !ep.paused }, ep.paused ? `${ep.name} reanudado.` : `${ep.name} en pausa: sus eventos esperan en la cola.`)}>
+                {ep.paused ? 'Reanudar' : 'Pausar'}
+              </button>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -109,10 +114,10 @@ curl -i "$URL" -H "webhook-id: $ID" -H "webhook-timestamp: $TS" \\
   -H "webhook-signature: v1,$SIG" -H 'content-type: application/json' -d "$BODY"`
   return (
     <details className="panel p-4">
-      <summary className="cursor-pointer font-semibold">Envía el tuyo desde la terminal</summary>
-      <p className="mt-2 text-sm text-soft">Firma un webhook con el secreto de {source.name} (Bash).</p>
-      <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-ground p-3 font-mono text-xs" tabIndex={0}>{code}</pre>
-      <button className="btn mt-2" onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true), () => setCopied(false))}>
+      <summary className="cursor-pointer font-medium">Envía el tuyo desde la terminal</summary>
+      <p className="mt-2 text-sm text-muted">Firma un webhook con el secreto de {source.name} (Bash).</p>
+      <pre className="mt-2 max-h-64 overflow-auto rounded-ctl bg-deep p-3 font-mono text-xs" tabIndex={0}>{code}</pre>
+      <button type="button" className="btn mt-2" onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true), () => setCopied(false))}>
         {copied ? 'Copiado' : 'Copiar'}
       </button>
     </details>

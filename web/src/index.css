@@ -1,19 +1,67 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (deal 2/3, seed developer-console-operator-tool-6a8f·f4c121aa·2026-12-31·r0) · redesign: full
+ * nav: kept (top bar) · signature: el tendido, una línea por destino que se corta cuando falla · states: loading, empty, error, full · console: graphite
+ * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: H, los tres pasos van sobre el tendido para que causa y efecto se vean juntos */
+@import "./tokens.css";
+@import "./base.css" layer(base);
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  body { @apply bg-ground font-sans text-[15px] leading-normal text-ink antialiased; }
-  :focus-visible { @apply outline outline-2 outline-offset-2 outline-post; }
-  dialog::backdrop { background: rgb(20 32 43 / 0.45); }
-}
 @layer components {
-  .btn { @apply inline-flex min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-soft active:bg-ground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line; }
-  .btn-main { @apply border-post bg-post text-white hover:border-post hover:bg-[#1b33a3] active:bg-[#162a88]; }
-  .btn-dead { @apply text-dead hover:border-dead; }
-  .field { @apply min-h-9 rounded-md border border-[#8794a1] bg-panel px-2 text-sm; }
-  .panel { @apply rounded-lg border border-line bg-panel; }
+  .panel { @apply overflow-hidden rounded-card border border-rule bg-panel; }
+  .chip { @apply inline-block whitespace-nowrap rounded border border-rule px-1.5 py-px text-[13px] font-medium leading-5; }
+
+  .btn {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded-ctl border border-rule-2 bg-panel px-3 text-sm font-medium text-ink;
+    transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { cursor: not-allowed; opacity: 0.55; }
+  .btn-main { @apply border-person bg-person text-person-ink; }
+  .btn-bad { @apply text-bad; }
+  .field { @apply min-h-9 rounded-ctl border border-rule-2 bg-deep px-2.5 text-sm text-ink placeholder:text-muted; }
+  .field:focus-visible { outline-offset: -1px; }
+  .field:disabled { cursor: not-allowed; opacity: 0.55; }
+  .row { @apply w-full px-4 py-2.5 text-left text-sm; transition: background-color var(--dur-micro) var(--ease-out); }
+  .row:active { @apply bg-deep; }
+  .row:focus-visible { outline-offset: -2px; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled, .btn-main) { @apply bg-rule; }
+    .btn-main:hover:not(:disabled) { background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink)); }
+    .row:hover { @apply bg-deep; }
+  }
+  @media (pointer: coarse) {
+    .btn, .field, .row { min-height: 44px; }
+    .field { font-size: var(--text-md); }
+  }
+
+  /* El tendido: la línea dice cómo está el camino hacia cada destino. */
+  .wire { @apply relative flex min-w-0 items-center gap-2; color: var(--color-cool); }
+  .wire i { @apply relative block h-px flex-1 overflow-hidden; background: currentColor; }
+  .wire[data-state='cut'] { color: var(--color-bad); }
+  .wire[data-state='cut'] i:last-of-type { background: var(--color-rule-2); }
+  .wire[data-state='held'] { color: var(--color-accent); }
+  .wire[data-state='held'] i:last-of-type { background: var(--color-rule-2); }
+  .wire[data-busy='true'] i:first-of-type { height: 3px; background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat; }
+  .wire[data-busy='true'] i:first-of-type::after {
+    content: ''; position: absolute; inset: 0; background: linear-gradient(currentColor, currentColor) right / 14px 100% no-repeat;
+    animation: transit 1.1s linear infinite;
+  }
+  @keyframes transit { from { transform: translateX(-100%); } to { transform: translateX(14px); } }
+
+  html:has(dialog[open]) { overflow-y: hidden; }
+
+  .toast { transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
+  @starting-style { .toast { opacity: 0; transform: translateY(100%); } }
+
+  .drawer { transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1); }
+  @starting-style { .drawer[open] { transform: translateX(100%); } }
+  .drawer::backdrop { background: color-mix(in oklab, var(--color-paper-3) 72%, transparent); }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation: none !important; transition: none !important; }
+  .wire[data-busy='true'] i:first-of-type::after { animation: none; transform: none; }
+  .drawer, .toast { transition: none; }
 }

@@ -30,6 +30,12 @@ async def _purge_loop(pool, settings):
         await asyncio.sleep(3600)
 
 
+def loopback_client(s: Settings) -> httpx.AsyncClient:
+    # Uvicorn cierra las conexiones inactivas a los 5 s. El cliente las suelta antes para no reutilizar una ya cerrada.
+    return httpx.AsyncClient(base_url=s.self_url, trust_env=False, timeout=15,
+                             limits=httpx.Limits(keepalive_expiry=2))
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     s = settings or Settings()
 
@@ -38,7 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         pool = await connect(s.database_url)
         await migrate(pool)
         hub, ready, worker = Hub(s.database_url), asyncio.Event(), Worker(pool, s)
-        loopback = httpx.AsyncClient(base_url=s.self_url, trust_env=False, timeout=15)
+        loopback = loopback_client(s)
         app.state.pool, app.state.settings, app.state.hub = pool, s, hub
         app.state.loopback, app.state.limiter = loopback, HourlyLimiter(s.workspaces_per_ip_hour)
         tasks = [asyncio.create_task(hub.run(ready)), asyncio.create_task(_purge_loop(pool, s))]

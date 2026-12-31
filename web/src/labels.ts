@@ -1,18 +1,20 @@
 import type { Behavior, EventRow, Status } from './api'
 
-export const STATUS: Record<Status, { text: string; tone: string; dot: string }> = {
-  queued: { text: 'En cola', tone: 'text-wait', dot: 'bg-wait' },
-  delivering: { text: 'Entregando', tone: 'text-post', dot: 'bg-post' },
-  delivered: { text: 'Entregado', tone: 'text-ok', dot: 'bg-ok' },
-  dlq: { text: 'En DLQ', tone: 'text-dead', dot: 'bg-dead' },
-  duplicate: { text: 'Duplicado', tone: 'text-soft', dot: 'bg-soft' },
-  discarded: { text: 'Descartado', tone: 'text-soft', dot: 'bg-soft' },
+export const STATUS: Record<Status, { text: string; chip: string }> = {
+  queued: { text: 'En cola', chip: 'bg-cool-soft text-cool' },
+  delivering: { text: 'Entregando', chip: 'bg-cool-soft text-cool' },
+  delivered: { text: 'Entregado', chip: 'bg-ok-soft text-ok' },
+  dlq: { text: 'En DLQ', chip: 'bg-bad-soft text-bad' },
+  duplicate: { text: 'Duplicado', chip: 'text-muted' },
+  discarded: { text: 'Descartado', chip: 'text-muted' },
 }
 export const statusText = (e: EventRow) => (e.status === 'queued' && e.cycle_attempts > 0 ? 'Reintentará' : STATUS[e.status].text)
 
 export const BEHAVIOR: Record<Behavior, string> = {
   healthy: 'Funciona', down: 'Caído (503)', slow: 'No responde (timeout)', rate_limited: 'Saturado (429)',
 }
+/** Lo que se lee sobre la línea del tendido cuando el camino no está libre. */
+export const WIRE: Record<Behavior, string> = { healthy: '', down: '503', slow: 'timeout', rate_limited: '429' }
 const ERRORS: Record<string, string> = {
   timeout: 'Sin respuesta a tiempo', connection_error: 'No se pudo conectar', worker_lost: 'El worker se detuvo varias veces',
   http_422: '422, esquema inválido', http_429: '429, destino saturado', http_503: '503, no disponible',
